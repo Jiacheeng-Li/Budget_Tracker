@@ -1,0 +1,74 @@
+{% set is_add_mode = is_add if is_add is defined else False %}
+{% set in_modal = in_modal if in_modal is defined else False %}
+{% set form_action = form_action if form_action is defined else request.path %}
+
+<h1 id="modal-form-heading" class="modal-title" data-modal-title>{{ title }}</h1>
+<p id="modal-form-description" class="modal-intro" data-modal-description>
+  {% if is_add_mode %}
+    Enter the details of your expense. All fields are required.
+  {% else %}
+    Update the details of your expense. All fields are required.
+  {% endif %}
+</p>
+
+<form method="post"
+      action="{{ form_action }}"
+      novalidate
+      class="validated-form"
+      data-validate="expenditure"
+      data-entry-type="expenditure">
+  {{ form.hidden_tag() }}
+  <div class="form-group">
+    <label class="label" for="name">
+      {{ form.name.label.text }}
+      <span class="required-marker" aria-hidden="true">*</span>
+    </label>
+    {{ form.name(
+      id='name',
+      class_='input',
+      aria_required='true',
+      required=True,
+      maxlength='60',
+      placeholder='e.g., Housing Rent',
+      autocomplete='off',
+      data_field_label='Expense name',
+      **{'data-initial-focus': 'true'}
+    ) }}
+    {% for error in form.name.errors %}
+      <div class="error" role="alert">{{ error }}</div>
+    {% endfor %}
+  </div>
+
+  <div class="form-group">
+    <label class="label" for="amount">
+      {{ form.amount.label.text }}
+      <span class="required-marker" aria-hidden="true">*</span>
+    </label>
+    {{ form.amount(
+      id='amount',
+      class_='input',
+      min='0.01',
+      step='0.01',
+      inputmode='decimal',
+      aria_required='true',
+      required=True,
+      max='1000000',
+      placeholder='e.g., 850.00',
+      data_field_label='Amount'
+    ) }}
+    {% for error in form.amount.errors %}
+      <div class="error" role="alert">{{ error }}</div>
+    {% endfor %}
+  </div>
+
+  <div class="form-actions">
+    {{ form.submit(class_='button primary', type='submit', **{'aria-label': 'Save expenditure'}) }}
+    <a class="button ghost"
+       href="{{ url_for('list_expenditures') }}"
+       {% if in_modal %}data-modal-dismiss{% endif %}>
+      Cancel
+    </a>
+  </div>
+
+  <div class="client-errors" aria-live="polite"></div>
+</form>

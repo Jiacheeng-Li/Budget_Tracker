@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="goal-layout">
+    <h1 class="page-title">Goal</h1>
+    {% set goal_title = goal.name if goal and goal.name else 'Savings Goal' %}
+
+    {% set card_mode = 'edit' if goal and show_form else ('create' if show_form else 'view') %}
+    {% set card_title_text = 'Edit Goal' if card_mode == 'edit' else ('Create a Goal' if card_mode == 'create' else goal_title) %}
+
+    <section class="goal-display" aria-labelledby="current-goal">
+      <div class="card hoverable goal-card goal-card--full">
+        <div class="goal-card-header">
+          <h2 id="current-goal" class="icon-title">
+            <span class="icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm0 13a5.5 5.5 0 01-4.89-2.92c.03-1.94 3.26-3.01 4.89-3.01 1.62 0 4.86 1.07 4.89 3.01A5.5 5.5 0 0112 19z"/></svg>
+            </span>
+            {{ card_title_text }}
+          </h2>
+        </div>
+
+        {% if goal %}
+          <div class="goal-progress-meta">
+            <span class="goal-target">Savings Goal:<span class="goal-amount">£{{ '%.2f'|format(goal.target_amount) }}</span></span>
+            {% if goal_percent is not none %}
+              <span class="goal-complete-label">Completed <span class="goal-percent-highlight">{{ '%.2f'|format(goal_percent) }}%</span></span>
+            {% endif %}
+          </div>
+          {% if goal_progress is not none %}
+            <div class="progress progress-wrap"
+                 role="progressbar"
+                 aria-label="Savings goal progress"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="{{ '%.2f'|format(((goal_percent or 0) | float)) }}"
+                 data-goal-progress
+                 data-goal-percent="{{ goal_percent or 0 }}">
+              <div class="bar" style="width: {{ '%.2f'|format(((goal_percent or 0) | float)) }}%">
+                <span class="progress-label progress-saved">£{{ '%.2f'|format(goal_saved_amount or 0) }} saved</span>
+              </div>
+              <span class="progress-label progress-remaining">
+                {% if goal_remaining_amount is not none and goal_remaining_amount > 0 %}
+                  £{{ '%.2f'|format(goal_remaining_amount) }} to go
+                {% else %}
+                  Goal achieved!
+                {% endif %}
+              </span>
+            </div>
+            <p class="sr-only">{{ '%.2f'|format(goal_percent) }}% of goal reached</p>
+          {% else %}
+            <p class="goal-empty">Progress will appear once you have incomes/expenditures and a valid goal.</p>
+          {% endif %}
+        {% endif %}
+
+        {% if show_form %}
+          <p class="goal-form-intro">
+            {% if goal %}
+              Update the details of your savings goal.
+            {% else %}
+              Enter the details for your new savings goal. All fields are required.
+            {% endif %}
+          </p>
+          <form method="post" novalidate class="validated-form" data-validate="goal">
+            {{ form.hidden_tag() }}
+            <div class="form-group">
+              {{ form.name.label(class_='label', for='name') }}
+              {{ form.name(id='name', class_='input', maxlength='60', data_field_label='Goal Name', placeholder='e.g., Emergency Fund', autofocus=True) }}
+              {% for error in form.name.errors %}
+                <div class="error" role="alert">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <div class="form-group">
+              <label class="label" for="target_amount">
+                {{ form.target_amount.label.text }} (£)
+                <span class="required-marker" aria-hidden="true">*</span>
+              </label>
+              {{ form.target_amount(id='target_amount', class_='input', min='0.01', step='0.01', inputmode='decimal', aria_required='true', required=True, data_field_label='Target amount', max='1000000', placeholder='e.g., 5000.00') }}
+              {% for error in form.target_amount.errors %}
+                <div class="error" role="alert">{{ error }}</div>
+              {% endfor %}
+            </div>
+            <div class="form-actions">
+              {{ form.submit(class_='button primary', type='submit', **{'aria-label': 'Save goal'}) }}
+              <a class="button ghost" href="{{ url_for('manage_goal') }}">Cancel</a>
+            </div>
+            <div class="client-errors" aria-live="polite"></div>
+          </form>
+        {% elif goal %}
+          <div class="goal-card-actions">
+            <a class="button ghost small goal-action"
+               id="goal-edit-button"
+               href="{{ url_for('manage_goal', edit=1) }}"
+               aria-label="Edit savings goal">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M20.71 7.04l-3.75-3.75a1 1 0 00-1.42 0L4 14.83V19h4.17l11.54-11.54a1 1 0 000-1.42zM7.59 17H6v-1.59L14.44 7l1.59 1.59L7.59 17zM5 21h14a1 1 0 100-2H5a1 1 0 100 2z"/></svg>
+              <span>Edit <span class="shortcut-hint">(⌘⇧↩)</span></span>
+            </a>
+            <form method="post" action="{{ url_for('delete_goal') }}" onsubmit="return confirm('Delete your goal?');">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button danger small goal-action" id="goal-delete-button" type="submit" aria-label="Delete savings goal">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4a1 1 0 00-1 1v1H4a1 1 0 100 2h.93l.72 11.53A2 2 0 007.64 21h8.72a2 2 0 001.99-1.47L19.07 8H20a1 1 0 100-2h-4V5a1 1 0 00-1-1H9zm1 2h4v1h-4V6zm-1.98 3h9.96l-.7 10.53a.25.25 0 01-.25.22H7.64a.25.25 0 01-.25-.22L7.02 9z"/></svg>
+                <span>Delete <span class="shortcut-hint">(⌘⇧⌫)</span></span>
+              </button>
+            </form>
+          </div>
+        {% else %}
+          {% if not show_form %}
+          <p class="goal-empty">No goal set yet.</p>
+          {% endif %}
+        {% endif %}
+      </div>
+    </section>
+    <div class="galactic-matrix-bg" aria-hidden="true">
+      {% set pattern_rows = 5 %}
+      {% set pattern_cols = 18 %}
+      <div class="pattern-grid">
+        {% for row in range(pattern_rows) %}
+          <div class="pattern-row">
+            {% for col in range(pattern_cols) %}
+              {% set is_trophy = (row + col) % 2 == 0 %}
+              {% if is_trophy %}
+                <img src="{{ url_for('static', filename='images/trophy.png') }}"
+                     alt="trophy icon" class="pattern-icon trophy">
+              {% else %}
+                <img src="{{ url_for('static', filename='images/coins.png') }}"
+                     alt="pound icon" class="pattern-icon coin">
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set current_page = page if page is defined else 1 %}
+{% set items_per_page = per_page if per_page is defined else (items|length if items is defined else 10) %}
+{% set total_pages_value = total_pages if total_pages is defined else 1 %}
+<div class="page-surface income-theme">
+  <div class="header-row">
+    <h1 class="page-title">Incomes</h1>
+    <a class="button primary accent"
+       id="page-add-income"
+       data-shortcut="add-income"
+       href="{{ url_for('new_income') }}"
+       data-modal-url="{{ url_for('new_income') }}">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 4a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H5a1 1 0 110-2h6V5a1 1 0 011-1z" />
+      </svg>
+      <span>Add Income <span class="shortcut-hint-add">(⌘⇧A)</span></span>
+    </a>
+  </div>
+  <div class="page-summary">
+    <div class="summary-card" role="status" aria-live="polite">
+      <span class="summary-label">Total Income</span>
+      <span class="summary-value income-value">£{{ '%.2f'|format(total_amount or 0) }}</span>
+    </div>
+  </div>
+  <div class="table-region">
+    {% if items %}
+    <div class="table-wrap">
+      <table class="table" aria-describedby="income-caption">
+        <colgroup>
+          <col class="col-index">
+          <col class="col-name">
+          <col class="col-amount">
+          <col class="col-actions">
+        </colgroup>
+        <caption id="income-caption">List of incomes</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="col-index">#</th>
+            <th scope="col" class="col-name">Name</th>
+            <th scope="col" class="col-amount">Amount</th>
+            <th scope="col" class="col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          {% set row_number = (loop.index0 + 1) + ((current_page - 1) * items_per_page) %}
+          <tr class="table-row"
+              tabindex="0"
+              data-row-focus="income"
+              data-row-index="{{ loop.index0 }}"
+              data-row-id="{{ item.id }}">
+            <td class="col-index row-index">{{ row_number }}</td>
+            <td class="col-name cell-name" data-tooltip="{{ item.name|e }}">{{ item.name }}</td>
+            <td class="col-amount currency income-value">£{{ '%.2f'|format(item.amount) }}</td>
+            <td class="col-actions actions-cell">
+              <a class="button ghost small"
+                 aria-label="Edit income {{ item.name }}"
+                 href="{{ url_for('edit_income', item_id=item.id) }}"
+                 data-modal-url="{{ url_for('edit_income', item_id=item.id) }}"
+                 data-row-edit>
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+                  <path
+                    d="M20.71 7.04l-3.75-3.75a1 1 0 00-1.42 0L4 14.83V19h4.17l11.54-11.54a1 1 0 000-1.42zM7.59 17H6v-1.59L14.44 7l1.59 1.59L7.59 17zM5 21h14a1 1 0 100-2H5a1 1 0 100 2z" />
+                </svg>
+                <span>Edit</span>
+              </a>
+              <form method="post"
+                    action="{{ url_for('delete_income', item_id=item.id) }}"
+                    onsubmit="return confirm('Delete this income?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit"
+                        class="button danger small"
+                        aria-label="Delete income {{ item.name }}"
+                        data-row-delete>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+                    <path
+                      d="M9 4a1 1 0 00-1 1v1H4a1 1 0 100 2h.93l.72 11.53A2 2 0 007.64 21h8.72a2 2 0 001.99-1.47L19.07 8H20a1 1 0 100-2h-4V5a1 1 0 00-1-1H9zm1 2h4v1h-4V6zm-1.98 3h9.96l-.7 10.53a.25.25 0 01-.25.22H7.64a.25.25 0 01-.25-.22L7.02 9z" />
+                  </svg>
+                  <span>Delete</span>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if total_pages_value > 1 %}
+    <nav class="pagination" aria-label="Income pagination">
+      <a class="page-link" href="{{ url_for('list_incomes', page=current_page-1) }}" {% if current_page==1
+        %}aria-disabled="true" tabindex="-1" {% endif %}>Prev</a>
+      <ul>
+        {% for p in range(1, total_pages_value + 1) %}
+        <li>
+          <a class="page-link {% if p == current_page %}is-active{% endif %}"
+            href="{{ url_for('list_incomes', page=p) }}" {% if p==current_page %}aria-current="page" {% endif %}>{{ p
+            }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+      <a class="page-link" href="{{ url_for('list_incomes', page=current_page+1) }}" {% if
+        current_page==total_pages_value %}aria-disabled="true" tabindex="-1" {% endif %}>Next</a>
+    </nav>
+    {% endif %}
+    {% else %}
+    <div class="table-placeholder" role="status" aria-live="polite">
+      <div>
+        <h2>No incomes yet</h2>
+        <p>Track your first income entry to see it listed here.</p>
+        <a class="button primary accent" href="{{ url_for('new_income') }}"
+          data-modal-url="{{ url_for('new_income') }}">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 4a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H5a1 1 0 110-2h6V5a1 1 0 011-1z" />
+          </svg>
+          <span>Add income</span>
+        </a>
+      </div>
+    </div>
+    <div class="galactic-matrix-bg" aria-hidden="true">
+      {% set pattern_rows = 5 %}
+      {% set pattern_cols = 18 %}
+      <div class="pattern-grid">
+        {% for row in range(pattern_rows) %}
+          <div class="pattern-row">
+            {% for col in range(pattern_cols) %}
+              {% set is_trophy = (row + col) % 2 == 0 %}
+              {% if is_trophy %}
+                <img src="{{ url_for('static', filename='images/trophy.png') }}"
+                     alt="trophy icon" class="pattern-icon trophy">
+              {% else %}
+                <img src="{{ url_for('static', filename='images/coins.png') }}"
+                     alt="pound icon" class="pattern-icon coin">
+              {% endif %}
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block content %}
+  <section aria-labelledby="overview-heading" class="analytics-section">
+    <h1 class="page-title" id="overview-heading">Overview</h1>
+    {% set balance_class = 'balance-positive' if balance > 0 else ('balance-negative' if balance < 0 else 'balance-neutral') %}
+
+    <div class="analytics">
+      <a class="card hoverable card-link metric-card" href="{{ url_for('list_incomes') }}" aria-label="View income entries">
+        <div class="metric-card-body">
+          <h2 class="icon-title">
+            <span class="icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zm1 5v2h2a1 1 0 110 2h-2v2a1 1 0 11-2 0v-2H9a1 1 0 110-2h2V8a1 1 0 112 0z"/></svg>
+            </span>
+            Total Incomes
+          </h2>
+          {% if incomes %}
+            <p class="amount amount-income">£{{ '%.2f'|format(total_income) }}</p>
+          {% else %}
+            <p>No incomes yet.</p>
+          {% endif %}
+        </div>
+        <img src="{{ url_for('static', filename='images/incomes.png') }}" alt="Green upward arrow" class="metric-card-illustration">
+      </a>
+      <a class="card hoverable card-link metric-card" href="{{ url_for('list_expenditures') }}" aria-label="View expenditure entries">
+        <div class="metric-card-body">
+          <h2 class="icon-title">
+            <span class="icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM9 11h6a1 1 0 110 2H9a1 1 0 110-2z"/></svg>
+            </span>
+            Total Expenditures
+          </h2>
+          {% if expenditures %}
+            <p class="amount amount-expenditure">£{{ '%.2f'|format(total_expenditure) }}</p>
+          {% else %}
+            <p>No expenditures yet.</p>
+          {% endif %}
+        </div>
+        <img src="{{ url_for('static', filename='images/expenditures.png') }}" alt="Red downward arrow" class="metric-card-illustration">
+      </a>
+      <div class="card hoverable metric-card">
+        <div class="metric-card-body">
+          <h2 class="icon-title">
+            <span class="icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 14.5V18a1 1 0 11-2 0v-1.5a3.5 3.5 0 01-3-3.45 1 1 0 112 0 1.5 1.5 0 003 0c0-.83-.67-1.5-1.5-1.5H10a3 3 0 110-6h1V6a1 1 0 112 0v1.5a3.5 3.5 0 013 3.45 1 1 0 11-2 0 1.5 1.5 0 00-3 0c0 .83.67 1.5 1.5 1.5H14a3 3 0 110 6h-1z"/></svg>
+            </span>
+            Balance
+          </h2>
+          <p class="amount amount-balance {{ balance_class }}">£{{ '%.2f'|format(balance) }}</p>
+        </div>
+        <img src="{{ url_for('static', filename='images/balance.png') }}" alt="a wallet" class="metric-card-illustration">
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="goal-heading" class="analytics-section">
+    {% set goal_title = goal.name if goal and goal.name else 'Savings Goal' %}
+    <div class="analytics">
+      <a class="card hoverable goal-card card-link" href="{{ url_for('manage_goal') }}" aria-label="Manage savings goal">
+        <div class="goal-card-header">
+          <h2 class="icon-title" id="goal-heading">
+            <span class="icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm0 13a5.5 5.5 0 01-4.89-2.92c.03-1.94 3.26-3.01 4.89-3.01 1.62 0 4.86 1.07 4.89 3.01A5.5 5.5 0 0112 19z"/></svg>
+            </span>
+            {{ goal_title }}
+          </h2>
+        </div>
+
+        {% if goal %}
+          <div class="goal-progress-meta">
+            <span class="goal-target">Savings Goal:<span class="goal-amount">£{{ '%.2f'|format(goal.target_amount) }}</span></span>
+            {% if goal_percent is not none %}
+              <span class="goal-complete-label">Completed <span class="goal-percent-highlight">{{ '%.2f'|format(goal_percent) }}%</span></span>
+            {% endif %}
+          </div>
+
+          {% if goal_progress is not none %}
+            <div class="progress progress-wrap"
+                 role="progressbar"
+                 aria-label="Savings goal progress"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="{{ '%.2f'|format(((goal_percent or 0) | float)) }}"
+                 data-goal-progress
+                 data-goal-percent="{{ goal_percent or 0 }}">
+              <div class="bar" style="width: {{ '%.2f'|format(((goal_percent or 0) | float)) }}%">
+                <span class="progress-label progress-saved">£{{ '%.2f'|format(goal_saved_amount or 0) }} saved</span>
+              </div>
+              <span class="progress-label progress-remaining">
+                {% if goal_remaining_amount is not none and goal_remaining_amount > 0 %}
+                  £{{ '%.2f'|format(goal_remaining_amount) }} to go
+                {% else %}
+                  Goal achieved!
+                {% endif %}
+              </span>
+            </div>
+            <p class="sr-only">{{ '%.2f'|format(goal_percent) }}% of goal reached</p>
+          {% else %}
+            <p class="goal-empty">Progress will appear once you have incomes/expenditures and a valid goal.</p>
+          {% endif %}
+        {% else %}
+          <p class="goal-empty">No goal set yet. Tap to create one now.</p>
+          <span class="button primary accent" aria-hidden="true">
+            <span class="icon" aria-hidden="true">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H5a1 1 0 110-2h6V5a1 1 0 011-1z"/></svg>
+            </span>
+            <span>CREATE A GOAL</span>
+          </span>
+        {% endif %}
+      </a>
+    </div>
+  </section>
+
+  <section class="quick-actions" aria-labelledby="quick-actions-heading">
+    <h2 class="quick-actions-heading" id="quick-actions-heading">Quick actions</h2>
+    <div class="actions">
+      <a class="button quick"
+         href="{{ url_for('new_income') }}"
+         data-modal-url="{{ url_for('new_income') }}"
+         data-shortcut="income"
+         id="quick-add-income">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4a1 1 0 011 1v6h6a1 1 0 110 2h-6v6a1 1 0 11-2 0v-6H5a1 1 0 110-2h6V5a1 1 0 011-1z"/></svg>
+        </span>
+        <span>Add Income <span class="shortcut-hint">(⌘⇧1)</span></span>
+      </a>
+      <a class="button quick"
+         href="{{ url_for('new_expenditure') }}"
+         data-modal-url="{{ url_for('new_expenditure') }}"
+         data-shortcut="expenditure"
+         id="quick-add-expenditure">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 11H7a1 1 0 100 2h10a1 1 0 100-2z"/></svg>
+        </span>
+        <span>Add Expenditure <span class="shortcut-hint">(⌘⇧2)</span></span>
+      </a>
+      <a class="button quick"
+         href="{{ url_for('manage_goal') }}"
+         data-shortcut="goal"
+         id="quick-manage-goal">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 4a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm0 13a5.5 5.5 0 01-4.89-2.92c.03-1.94 3.26-3.01 4.89-3.01 1.62 0 4.86 1.07 4.89 3.01A5.5 5.5 0 0112 19z"/></svg>
+        </span>
+        <span>Manage Goal <span class="shortcut-hint">(⌘⇧G)</span></span>
+      </a>
+      <button type="button"
+              class="button quick"
+              data-keyboard-help-trigger>
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 15.5a1.25 1.25 0 110 2.5 1.25 1.25 0 010-2.5zm-.75-2.5a.75.75 0 01-.75-.75 3 3 0 013-3 1.25 1.25 0 100-2.5A1.75 1.75 0 0111 10.5a.75.75 0 01-1.5 0A3.25 3.25 0 0112.75 7.25a2.75 2.75 0 110 5.5.75.75 0 00-.75.75v1a.75.75 0 01-.75.75z"/></svg>
+        </span>
+        <span>Keyboard Shortcuts</span>
+      </button>
+    </div>
+  </section>
+{% endblock %}
