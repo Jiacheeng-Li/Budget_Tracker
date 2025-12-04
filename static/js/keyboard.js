@@ -1,60 +1,33 @@
 /**
- * Keyboard Navigation System
- * 
- * Provides comprehensive keyboard navigation support for the Budget Tracker application.
- * Implements:
- * - Enter/Space key activation for buttons and links
- * - Arrow key navigation for tables
- * - Focus trap in modals
- * - Global keyboard shortcuts for quick actions
- * 
- * Keyboard Shortcuts:
- * - Tab: Navigate to next focusable element
- * - Shift+Tab: Navigate to previous focusable element
- * - Enter/Space: Activate focused button or link
- * - Esc: Close modal or cancel current action
- * - Arrow Keys (in tables): Navigate between table cells
- * - Alt+I or Cmd+Shift+I: Add Income (global shortcut)
- * - Alt+E or Cmd+Shift+E: Add Expenditure (global shortcut)
- * - Alt+G or Cmd+Shift+G: Manage Goal (global shortcut)
- * 
- * Note: Mac users use Cmd+Shift, Windows/Linux users use Alt
+ * Keyboard navigation helpers for Budget Tracker.
+ * Handles focusable detection, table navigation, modal traps, and Alt/Option+Shift shortcuts.
+ * Meta/Ctrl are ignored to avoid OS conflicts; prefers consistent behavior on Mac/Windows.
  */
 
 (function(){
   'use strict';
 
-  /**
-   * Detect if running on Mac
-   * @returns {boolean} - True if Mac, false otherwise
-   */
+  // Detect if running on an Apple platform (incl. touch).
   function isMac(){
     return /Mac|iPhone|iPod|iPad/i.test(navigator.platform) || 
            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }
 
-  /**
-   * Check if an element is focusable
-   * @param {HTMLElement} element - Element to check
-   * @returns {boolean} - True if element is focusable
-   */
+  // Check whether an element can receive focus.
   function isFocusable(element){
     if(!element || element.disabled || element.hidden) return false;
     
     const tagName = element.tagName.toLowerCase();
     const tabIndex = element.tabIndex;
     
-    // Elements that are naturally focusable
     if(['input', 'select', 'textarea', 'button', 'a'].includes(tagName)){
       return true;
     }
     
-    // Elements with explicit tabindex >= 0
     if(tabIndex >= 0){
       return true;
     }
     
-    // Elements with role that should be focusable
     const role = element.getAttribute('role');
     if(['button', 'link', 'menuitem', 'tab'].includes(role)){
       return true;
@@ -63,61 +36,45 @@
     return false;
   }
 
-  /**
-   * Get all focusable elements within a container
-   * @param {HTMLElement} container - Container element
-   * @returns {Array<HTMLElement>} - Array of focusable elements
-   */
+  // Collect focusable elements inside a container.
   function getFocusableElements(container){
     const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
     const elements = Array.from(container.querySelectorAll(selector));
     return elements.filter(el => isFocusable(el) && !el.closest('[hidden]'));
   }
 
-  /**
-   * Handle Enter/Space key activation for buttons and links
-   */
+  // Handle Enter/Space activation for buttons and links.
   function initEnterSpaceActivation(){
     document.addEventListener('keydown', function(event){
       const target = event.target;
       
-      // Only handle Enter and Space
       if(event.key !== 'Enter' && event.key !== ' ') return;
       
-      // Don't interfere with form inputs
       if(['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)){
-        // Allow Space in text inputs (normal behavior)
         if(event.key === ' ' && target.type === 'text'){
           return;
         }
-        // Allow Enter in textareas (normal behavior)
         if(event.key === 'Enter' && target.tagName === 'TEXTAREA'){
           return;
         }
-        // Prevent default for Enter in other inputs (submit form)
         if(event.key === 'Enter' && target.tagName === 'INPUT'){
           return;
         }
       }
       
-      // Handle buttons
       if(target.tagName === 'BUTTON' || target.getAttribute('role') === 'button'){
-        // Space key: prevent default scrolling, then click
         if(event.key === ' '){
           event.preventDefault();
           target.click();
         }
-        // Enter key: already handled by browser, but ensure it works
         return;
       }
       
-      // Handle links styled as buttons or with data-modal-url
       if(target.tagName === 'A' && (target.classList.contains('button') || target.hasAttribute('data-modal-url'))){
         if(event.key === ' '){
           event.preventDefault();
           target.click();
         }
-        // Enter key: ensure it triggers click for modal links
         if(event.key === 'Enter' && target.hasAttribute('data-modal-url')){
           event.preventDefault();
           target.click();
@@ -127,26 +84,21 @@
     });
   }
 
-  /**
-   * Arrow key navigation for tables
-   */
+  // Arrow key navigation for tables.
   function initTableArrowNavigation(){
     document.addEventListener('keydown', function(event){
       const target = event.target;
       
-      // Only handle arrow keys
       if(!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)){
         return;
       }
       
-      // Only work in table cells
       const cell = target.closest('td, th');
       if(!cell) return;
       
       const table = cell.closest('table');
       if(!table) return;
       
-      // Don't interfere with text inputs in cells
       if(['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)){
         return;
       }
@@ -192,7 +144,6 @@
           break;
       }
       
-      // Focus the next cell or first focusable element within it
       if(nextCell){
         const focusable = nextCell.querySelector('a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
         if(focusable && isFocusable(focusable)){
@@ -284,9 +235,7 @@
     });
   }
 
-  /**
-   * Enhanced focus trap for modals
-   */
+  // Trap focus inside the modal when open.
   function initModalFocusTrap(){
     const modalRoot = document.querySelector('[data-modal-root]');
     if(!modalRoot) return;
@@ -312,7 +261,6 @@
       trapEnd = focusable[focusable.length - 1];
     }
     
-    // Update trap when modal opens/closes
     const observer = new MutationObserver(updateFocusTrap);
     observer.observe(modalRoot, {
       attributes: true,
@@ -321,7 +269,6 @@
       subtree: true
     });
     
-    // Handle Tab key in modal
     modalRoot.addEventListener('keydown', function(event){
       if(!modalRoot.hasAttribute('hidden') && event.key === 'Tab'){
         updateFocusTrap();
@@ -331,12 +278,10 @@
         const focusable = getFocusableElements(modalRoot);
         const currentFocus = document.activeElement;
         
-        // If Shift+Tab at start, move to end
         if(event.shiftKey && currentFocus === trapStart){
           event.preventDefault();
           trapEnd.focus();
         }
-        // If Tab at end, move to start
         else if(!event.shiftKey && currentFocus === trapEnd){
           event.preventDefault();
           trapStart.focus();
@@ -358,11 +303,8 @@
   }
 
   function modifiersMatch(event){
-    const mac = isMac();
-    if(mac){
-      return event.metaKey && event.shiftKey && !event.ctrlKey && !event.altKey;
-    }
-    return event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey;
+    // Require Alt/Option + Shift; ignore Meta/Cmd and Ctrl to avoid OS conflicts.
+    return event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey;
   }
 
   function keyMatches(event, shortcut){
@@ -401,9 +343,7 @@
     return false;
   }
 
-  /**
-   * Global keyboard shortcuts for navigation and context actions
-   */
+  // Global keyboard shortcuts for navigation and context actions.
   function initGlobalShortcuts(){
     const body = document.body;
     const currentPage = body ? body.dataset.page || '' : '';
@@ -416,8 +356,8 @@
     ];
 
     const homeShortcuts = [
-      { key: ['1', '!'], code: 'Digit1', selector: '#quick-add-income' },
-      { key: ['2', '@'], code: 'Digit2', selector: '#quick-add-expenditure' }
+      { key: ['[', '{'], code: 'BracketLeft', selector: '#quick-add-income' },
+      { key: [']', '}'], code: 'BracketRight', selector: '#quick-add-expenditure' }
     ];
 
     const goalShortcuts = [
@@ -454,12 +394,114 @@
       if(listShortcuts[currentPage] && handleShortcutList(event, listShortcuts[currentPage])){
         return;
       }
+
+      // Keyboard help overlay
+      if(modifiersMatch(event) && keyMatches(event, { key: 'k', code: 'KeyK' })){
+        const trigger = document.querySelector('[data-keyboard-help-trigger]');
+        const helpRoot = document.querySelector('[data-keyboard-help]');
+        if(trigger || helpRoot){
+          event.preventDefault();
+          if(trigger){
+            trigger.click();
+          } else if(helpRoot && helpRoot.hasAttribute('hidden')){
+            helpRoot.removeAttribute('hidden');
+          }
+        }
+      }
     }, true);
   }
 
-  /**
-   * Initialize all keyboard navigation features
-   */
+  function findListRows(){
+    return Array.from(document.querySelectorAll('.table tbody [data-row-focus]'));
+  }
+
+  function findPaginationLinks(){
+    const pagination = document.querySelector('.pagination');
+    if(!pagination) return null;
+    const links = Array.from(pagination.querySelectorAll('.page-link'));
+    if(links.length < 2) return null;
+    return {
+      prev: links[0],
+      next: links[links.length - 1]
+    };
+  }
+
+  function focusRow(rows, index){
+    if(!rows || rows.length === 0) return false;
+    const safeIndex = Math.min(rows.length - 1, Math.max(0, index));
+    const targetRow = rows[safeIndex];
+    if(!targetRow) return false;
+    targetRow.focus();
+    if(typeof targetRow.scrollIntoView === 'function'){
+      targetRow.scrollIntoView({ block: 'nearest' });
+    }
+    return true;
+  }
+
+  function initListTableShortcuts(currentPage){
+    if(currentPage !== 'list_incomes' && currentPage !== 'list_expenditures'){
+      return;
+    }
+
+    document.addEventListener('keydown', function(event){
+      if(!modifiersMatch(event)){
+        return;
+      }
+
+      const rows = findListRows();
+      const hasRows = rows.length > 0;
+      const key = (event.key || '').toLowerCase();
+
+      if(hasRows){
+        let requestedIndex = null;
+
+        // Prefer physical digit keys to avoid shifted symbol issues
+        if(event.code && event.code.startsWith('Digit')){
+          const digit = parseInt(event.code.replace('Digit', ''), 10);
+          if(!isNaN(digit)){
+            requestedIndex = digit === 0 ? 9 : digit - 1;
+          }
+        } else if(/^[0-9]$/.test(key)){
+          const digit = parseInt(key, 10);
+          requestedIndex = digit === 0 ? 9 : digit - 1;
+        } else if(event.code && event.code.startsWith('Numpad')){
+          const digit = parseInt(event.code.replace('Numpad', ''), 10);
+          if(!isNaN(digit)){
+            requestedIndex = digit === 0 ? 9 : digit - 1;
+          }
+        }
+
+        if(requestedIndex !== null && requestedIndex >= 0 && requestedIndex < rows.length){
+          event.preventDefault();
+          focusRow(rows, requestedIndex);
+          return;
+        }
+      }
+
+      if((event.key === 'ArrowDown' || event.key === 'ArrowUp') && hasRows){
+        event.preventDefault();
+        const activeRow = document.activeElement ? document.activeElement.closest('[data-row-focus]') : null;
+        const currentIndex = activeRow ? rows.indexOf(activeRow) : -1;
+        const nextIndex = event.key === 'ArrowDown'
+          ? (currentIndex === -1 ? 0 : Math.min(rows.length - 1, currentIndex + 1))
+          : (currentIndex === -1 ? rows.length - 1 : Math.max(0, currentIndex - 1));
+        focusRow(rows, nextIndex);
+        return;
+      }
+
+      if(event.key === 'ArrowLeft' || event.key === 'ArrowRight'){
+        const pagination = findPaginationLinks();
+        if(!pagination) return;
+        const target = event.key === 'ArrowLeft' ? pagination.prev : pagination.next;
+        if(target && target.getAttribute('aria-disabled') !== 'true'){
+          event.preventDefault();
+          target.click();
+        }
+      }
+    }, true);
+  }
+
+  // Initialize all keyboard navigation features.
   function init(){
     console.log('[Keyboard] Initializing keyboard navigation system...');
     initEnterSpaceActivation();
@@ -467,6 +509,7 @@
     initRowFocusNavigation();
     initModalFocusTrap();
     initGlobalShortcuts();
+    initListTableShortcuts(document.body ? document.body.dataset.page || '' : '');
     console.log('[Keyboard] Keyboard navigation system initialized.');
   }
 
@@ -492,9 +535,10 @@
         i: '#nav-link-incomes',
         e: '#nav-link-expenditures',
         g: '#nav-link-goal',
-        '1': '#quick-add-income',
-        '2': '#quick-add-expenditure',
-        a: '#page-add-income, #page-add-expenditure'
+        '[': '#quick-add-income',
+        ']': '#quick-add-expenditure',
+        a: '#page-add-income, #page-add-expenditure',
+        k: '[data-keyboard-help-trigger]'
       };
       const selector = map[key.toLowerCase()];
       const target = selector ? document.querySelector(selector) : null;

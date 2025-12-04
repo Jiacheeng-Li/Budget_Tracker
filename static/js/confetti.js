@@ -1,10 +1,11 @@
-(function(){
+(function () {
+  // Trigger celebratory confetti on goal completion.
   const colors = ['#facc15', '#34d399', '#60a5fa', '#f472b6', '#f87171'];
   let stage = null;
   let stageTimeout = null;
 
-  function getStage(){
-    if(stage) return stage;
+  function getStage() {
+    if (stage) return stage;
     stage = document.createElement('div');
     stage.className = 'confetti-stage';
     stage.setAttribute('aria-hidden', 'true');
@@ -12,7 +13,7 @@
     return stage;
   }
 
-  function spawnPiece(origin){
+  function spawnPiece(origin) {
     const stageEl = getStage();
     const piece = document.createElement('span');
     piece.className = 'confetti-piece';
@@ -33,8 +34,8 @@
     setTimeout(() => piece.remove(), 2000);
   }
 
-  function triggerConfetti(target){
-    if(!target) return;
+  function triggerConfetti(target) {
+    if (!target) return;
     const rect = target.getBoundingClientRect();
     const origin = {
       x: rect.left + rect.width / 2,
@@ -42,21 +43,21 @@
     };
     const stageEl = getStage();
     stageEl.classList.add('is-active');
-    for(let i = 0; i < 32; i++){
+    for (let i = 0; i < 32; i++) {
       spawnPiece(origin);
     }
     clearTimeout(stageTimeout);
     stageTimeout = setTimeout(() => stageEl.classList.remove('is-active'), 2000);
   }
 
-  function attachConfetti(){
+  function attachConfetti() {
     const progressBars = document.querySelectorAll('[data-goal-progress]');
     progressBars.forEach(bar => {
       const percent = Number(bar.dataset.goalPercent || 0);
-      if(percent >= 100){
+      if (percent >= 100) {
         setTimeout(() => triggerConfetti(bar), 500);
         bar.addEventListener('click', (evt) => {
-          if(evt && bar.closest('a')){
+          if (evt && bar.closest('a')) {
             evt.preventDefault();
             evt.stopPropagation();
           }

@@ -1,4 +1,5 @@
 (function(){
+  // AJAX modal loader with accessibility focus management.
   const PARTIAL_QUERY = 'partial=1';
   let lastFocusedElement = null;
 

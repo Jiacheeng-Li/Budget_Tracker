@@ -1,8 +1,7 @@
 """Budget Tracker Application
 
 A Flask-based web application for tracking income, expenditures,
-and savings goals. Implements WCAG 2.1 Level AA accessibility
-standards.
+and savings goals.
 """
 import os
 from decimal import Decimal, ROUND_HALF_UP
@@ -17,7 +16,6 @@ from flask import (
 from flask_wtf import CSRFProtect
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-# Local modules
 from models import db, Income, Expenditure, Goal
 from forms import IncomeForm, ExpenditureForm, GoalForm
 
@@ -30,12 +28,10 @@ def create_app() -> Flask:
     """
     app = Flask(__name__, instance_relative_config=True)
 
-    # Security keys and config
     app.config['SECRET_KEY'] = os.environ.get(
         'SECRET_KEY', 'dev-secret-key-change-me'
     )
 
-    # Database configuration (SQLite in instance folder)
     os.makedirs(app.instance_path, exist_ok=True)
     db_path = os.path.join(app.instance_path, 'budget.db')
     app.config['SQLALCHEMY_DATABASE_URI'] = (
@@ -43,29 +39,23 @@ def create_app() -> Flask:
     )
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-    # Init DB
     db.init_app(app)
     with app.app_context():
         db.create_all()
 
-    # CSRF protection for all forms (including delete POSTs)
     CSRFProtect(app)
 
-    # In case deployed behind a proxy
-    app.wsgi_app = ProxyFix(app.wsgi_app)  # type: ignore
+    app.wsgi_app = ProxyFix(app.wsgi_app)
 
     register_routes(app)
     return app
 
 
 def register_routes(app: Flask) -> None:
-    """
-    Register all application routes.
-    Args:
-        app: Flask application instance
-    """
+    """Register all application routes."""
     @app.route('/')
     def index():
+        """Render dashboard overview with balances and goal progress."""
         incomes = Income.query.order_by(Income.created_at.desc()).all()
         expenditures = (
             Expenditure.query.order_by(
@@ -123,9 +113,10 @@ def register_routes(app: Flask) -> None:
             goal_percent=goal_percent,
         )
 
-    # Incomes
+    # Income routes.
     @app.route('/incomes')
     def list_incomes():
+        """List incomes with pagination and totals."""
         page = max(int(request.args.get('page', 1)), 1)
         per_page = 10
         query = Income.query.order_by(Income.created_at.desc())
@@ -149,9 +140,10 @@ def register_routes(app: Flask) -> None:
 
     @app.route('/incomes/new', methods=['GET', 'POST'])
     def new_income():
+        """Create a new income entry via modal or redirect."""
         form = IncomeForm()
         if form.validate_on_submit():
-            # Server-side uniqueness check (normalize by stripping whitespace)
+            # Ensure trimmed name is unique before saving.
             normalized_name = form.name.data.strip() if form.name.data else ''
             if Income.query.filter_by(name=normalized_name).first():
                 form.name.errors.append('Name must be unique.')
@@ -181,11 +173,11 @@ def register_routes(app: Flask) -> None:
 
     @app.route('/incomes/<int:item_id>/edit', methods=['GET', 'POST'])
     def edit_income(item_id: int):
+        """Edit an existing income entry."""
         item = Income.query.get_or_404(item_id)
         form = IncomeForm(obj=item)
         if form.validate_on_submit():
-            # Uniqueness excluding current record
-            # (normalize by stripping whitespace)
+            # Keep trimmed name unique while excluding the current record.
             normalized_name = form.name.data.strip() if form.name.data else ''
             conflict = Income.query.filter(
                 Income.name == normalized_name,
@@ -216,15 +208,17 @@ def register_routes(app: Flask) -> None:
 
     @app.route('/incomes/<int:item_id>/delete', methods=['POST'])
     def delete_income(item_id: int):
+        """Delete an income entry."""
         item = Income.query.get_or_404(item_id)
         db.session.delete(item)
         db.session.commit()
         flash('Income deleted.', 'info')
         return redirect(url_for('list_incomes'))
 
-    # Expenditures
+    # Expenditure routes.
     @app.route('/expenditures')
     def list_expenditures():
+        """List expenditures with pagination and totals."""
         page = max(int(request.args.get('page', 1)), 1)
         per_page = 10
         query = Expenditure.query.order_by(Expenditure.created_at.desc())
@@ -248,9 +242,10 @@ def register_routes(app: Flask) -> None:
 
     @app.route('/expenditures/new', methods=['GET', 'POST'])
     def new_expenditure():
+        """Create a new expenditure entry via modal or redirect."""
         form = ExpenditureForm()
         if form.validate_on_submit():
-            # Server-side uniqueness check (normalize by stripping whitespace)
+            # Ensure trimmed name is unique before saving.
             normalized_name = form.name.data.strip() if form.name.data else ''
             if Expenditure.query.filter_by(name=normalized_name).first():
                 form.name.errors.append('Name must be unique.')
@@ -280,11 +275,11 @@ def register_routes(app: Flask) -> None:
 
     @app.route('/expenditures/<int:item_id>/edit', methods=['GET', 'POST'])
     def edit_expenditure(item_id: int):
+        """Edit an existing expenditure entry."""
         item = Expenditure.query.get_or_404(item_id)
         form = ExpenditureForm(obj=item)
         if form.validate_on_submit():
-            # Uniqueness excluding current record
-            # (normalize by stripping whitespace)
+            # Keep trimmed name unique while excluding the current record.
             normalized_name = form.name.data.strip() if form.name.data else ''
             conflict = Expenditure.query.filter(
                 Expenditure.name == normalized_name,
@@ -315,15 +310,17 @@ def register_routes(app: Flask) -> None:
 
     @app.route('/expenditures/<int:item_id>/delete', methods=['POST'])
     def delete_expenditure(item_id: int):
+        """Delete an expenditure entry."""
         item = Expenditure.query.get_or_404(item_id)
         db.session.delete(item)
         db.session.commit()
         flash('Expenditure deleted.', 'info')
         return redirect(url_for('list_expenditures'))
 
-    # Goal (single)
+    # Goal routes (single record).
     @app.route('/goal', methods=['GET', 'POST'])
     def manage_goal():
+        """Display and manage the single savings goal."""
         goal = Goal.query.first()
         is_edit_mode = request.args.get('edit') == '1'
         form = GoalForm(obj=goal)
@@ -343,7 +340,7 @@ def register_routes(app: Flask) -> None:
             db.session.commit()
             return redirect(url_for('manage_goal'))
 
-        # Calculate progress for display
+        # Calculate goal progress for display.
         total_income = sum(
             (i.amount for i in Income.query.all()),
             Decimal('0'),
@@ -398,6 +395,7 @@ def register_routes(app: Flask) -> None:
 
     @app.after_request
     def add_no_cache_headers(response):
+        """Disable client/proxy caching for dynamic routes."""
         if request.endpoint != 'static':
             cache_value = (
                 'no-store, no-cache, must-revalidate, max-age=0'
@@ -411,6 +409,7 @@ def register_routes(app: Flask) -> None:
 
     @app.route('/goal/delete', methods=['POST'])
     def delete_goal():
+        """Delete the savings goal."""
         goal = Goal.query.first()
         if goal:
             db.session.delete(goal)

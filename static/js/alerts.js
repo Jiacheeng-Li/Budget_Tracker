@@ -1,4 +1,5 @@
 (function(){
+  // Auto-dismiss flash messages after a short delay.
   const DISMISS_DELAY = 2000;
   const TRANSITION_BUFFER = 50;
 

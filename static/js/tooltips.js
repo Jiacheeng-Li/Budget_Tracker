@@ -1,4 +1,5 @@
 (function(){
+  // Lightweight tooltip for overflowing table cell text.
   function createTooltip(){
     const el = document.createElement('div');
     el.className = 'table-tooltip';

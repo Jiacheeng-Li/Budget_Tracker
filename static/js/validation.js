@@ -1,4 +1,5 @@
 (function(){
+  // Client-side form validation for names and currency amounts.
   const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
   const MAX_NAME_LENGTH = 60;
   const MAX_AMOUNT = 1000000000;

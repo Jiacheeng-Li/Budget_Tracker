@@ -1,4 +1,5 @@
 (function(){
+  // Keyboard shortcuts help overlay toggling.
   const helpRoot = document.querySelector('[data-keyboard-help]');
   if(!helpRoot) return;
 
